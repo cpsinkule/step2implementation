@@ -1,0 +1,22 @@
+{
+  "run": "d1-gdn2-cloud_s0_lr0.001_mqar64_L512",
+  "ckpt": "results_pub/ckpt/d1-gdn2-cloud_s0_lr0.001_mqar64_L512.final.pt",
+  "table": {
+    "L512_p32": {
+      "acc": 1.0,
+      "collision_share": 0.0
+    },
+    "L512_p64": {
+      "acc": 0.998046875,
+      "collision_share": 1.0
+    },
+    "L512_p96": {
+      "acc": 0.9794921875,
+      "collision_share": 0.9761904761904762
+    },
+    "L512_p128": {
+      "acc": 0.9150390625,
+      "collision_share": 0.9497126436781609
+    }
+  }
+}

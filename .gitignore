@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+/data/
+*.pt
+*.log
+nohup.out
+pilot_logs/
+
+# Training outputs are local. Curated runs live in experiments/.
+/results/
+/results_*

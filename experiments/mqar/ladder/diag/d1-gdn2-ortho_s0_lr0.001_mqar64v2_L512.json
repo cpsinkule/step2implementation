@@ -1,0 +1,187 @@
+{
+  "run": "d1-gdn2-ortho_s0_lr0.001_mqar64v2_L512",
+  "ckpt": "results_ladder/ckpt/d1-gdn2-ortho_s0_lr0.001_mqar64v2_L512.final.pt",
+  "step": 20000,
+  "num_pairs": 64,
+  "alloc_mode": "pairwise",
+  "errors": {
+    "512": {
+      "n_queries": 2048,
+      "acc": 0.025390625,
+      "error_shares": {
+        "collision": 0.875751503006012,
+        "stray": 0.12424849699398798,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.853515625,
+      "chance_collision_share": 0.39434814453125,
+      "acc_by_write_order_quartile": [
+        0.02594810379241517,
+        0.029296875,
+        0.025735294117647058,
+        0.020366598778004074
+      ],
+      "acc_by_gap_quartile": [
+        0.021148036253776436,
+        0.02472952086553323,
+        0.02361111111111111,
+        0.03428571428571429
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.8582834331337326,
+        0.83984375,
+        0.8602941176470589,
+        0.8553971486761711
+      ],
+      "mean_entropy": 4.7671687812544405,
+      "mean_p_correct": 0.009415738463417256,
+      "mean_p_stored_values": 0.4549585828644922
+    },
+    "2048": {
+      "n_queries": 2048,
+      "acc": 0.025390625,
+      "error_shares": {
+        "collision": 0.9203406813627254,
+        "stray": 0.07965931863727455,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.89697265625,
+      "chance_collision_share": 0.39471435546875,
+      "acc_by_write_order_quartile": [
+        0.018,
+        0.022,
+        0.030360531309297913,
+        0.030710172744721688
+      ],
+      "acc_by_gap_quartile": [
+        0.028985507246376812,
+        0.022770398481973434,
+        0.030141843971631204,
+        0.0189873417721519
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.914,
+        0.91,
+        0.8823529411764706,
+        0.8829174664107485
+      ],
+      "mean_entropy": 4.769783635158092,
+      "mean_p_correct": 0.009250531361089998,
+      "mean_p_stored_values": 0.4523391937109409
+    },
+    "4096": {
+      "n_queries": 2048,
+      "acc": 0.0283203125,
+      "error_shares": {
+        "collision": 0.8668341708542714,
+        "stray": 0.13316582914572864,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.84228515625,
+      "chance_collision_share": 0.3974609375,
+      "acc_by_write_order_quartile": [
+        0.04174573055028463,
+        0.03213610586011342,
+        0.018404907975460124,
+        0.019880715705765408
+      ],
+      "acc_by_gap_quartile": [
+        0.022900763358778626,
+        0.02737226277372263,
+        0.03238095238095238,
+        0.031042128603104215
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.8311195445920304,
+        0.8147448015122873,
+        0.8609406952965235,
+        0.8648111332007953
+      ],
+      "mean_entropy": 4.782360610086471,
+      "mean_p_correct": 0.009159329885051193,
+      "mean_p_stored_values": 0.44502414792077616
+    }
+  },
+  "geometry_L512": {
+    "block0/value_pos": {
+      "key_overlap": 0.08092769980430603,
+      "safe_overlap": 0.08415549993515015,
+      "collision": 0.06598987430334091,
+      "fragmentation": 0.06921766698360443,
+      "corr_addr_safe": 0.4045286774635315,
+      "overlap_same_value": 1.0,
+      "overlap_diff_value": 0.07370902597904205,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block0/key_pos": {
+      "key_overlap": 0.0677214041352272,
+      "safe_overlap": 0.07725925743579865,
+      "collision": 0.0615474209189415,
+      "fragmentation": 0.07108527421951294,
+      "corr_addr_safe": 0.0778186023235321,
+      "overlap_same_value": 0.06709367036819458,
+      "overlap_diff_value": 0.06772638857364655,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block1/value_pos": {
+      "key_overlap": 0.1075221449136734,
+      "safe_overlap": 0.20890666544437408,
+      "collision": 0.06852205097675323,
+      "fragmentation": 0.16990657150745392,
+      "corr_addr_safe": 0.3831784129142761,
+      "overlap_same_value": 0.8619288206100464,
+      "overlap_diff_value": 0.10159655660390854,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block1/key_pos": {
+      "key_overlap": 0.10244546830654144,
+      "safe_overlap": 0.4312048852443695,
+      "collision": 0.05156592279672623,
+      "fragmentation": 0.3803253173828125,
+      "corr_addr_safe": 0.1680801957845688,
+      "overlap_same_value": 0.10834086686372757,
+      "overlap_diff_value": 0.10239950567483902,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block2/value_pos": {
+      "key_overlap": 0.10721518844366074,
+      "safe_overlap": 0.2682327330112457,
+      "collision": 0.06063830107450485,
+      "fragmentation": 0.22165581583976746,
+      "corr_addr_safe": 0.3504612147808075,
+      "overlap_same_value": 0.8616043925285339,
+      "overlap_diff_value": 0.10129007697105408,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block2/key_pos": {
+      "key_overlap": 0.09828158468008041,
+      "safe_overlap": 0.6141408085823059,
+      "collision": 0.03216616064310074,
+      "fragmentation": 0.5480254292488098,
+      "corr_addr_safe": 0.15393638610839844,
+      "overlap_same_value": 0.10265782475471497,
+      "overlap_diff_value": 0.09824733436107635,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block3/value_pos": {
+      "key_overlap": 0.1202174723148346,
+      "safe_overlap": 0.3308941125869751,
+      "collision": 0.06108281761407852,
+      "fragmentation": 0.2717594504356384,
+      "corr_addr_safe": 0.33849143981933594,
+      "overlap_same_value": 0.8690356016159058,
+      "overlap_diff_value": 0.11433631181716919,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block3/key_pos": {
+      "key_overlap": 0.1278086006641388,
+      "safe_overlap": 0.7321655750274658,
+      "collision": 0.024951012805104256,
+      "fragmentation": 0.6293079853057861,
+      "corr_addr_safe": 0.27143576741218567,
+      "overlap_same_value": 0.13223202526569366,
+      "overlap_diff_value": 0.12777374684810638,
+      "n_same_value_pairs_per_seq": 31.421875
+    }
+  }
+}

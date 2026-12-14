@@ -1,0 +1,187 @@
+{
+  "run": "d1-gdn2-cloud_s0_lr0.001_mqar64_L512",
+  "ckpt": "results_pub/ckpt/d1-gdn2-cloud_s0_lr0.001_mqar64_L512.final.pt",
+  "step": 20000,
+  "num_pairs": 64,
+  "alloc_mode": "none",
+  "errors": {
+    "512": {
+      "n_queries": 8192,
+      "acc": 0.99755859375,
+      "error_shares": {
+        "collision": 1.0,
+        "stray": 0.0,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.00244140625,
+      "chance_collision_share": 0.39434814453125,
+      "acc_by_write_order_quartile": [
+        0.99658203125,
+        0.99853515625,
+        0.99658203125,
+        0.99853515625
+      ],
+      "acc_by_gap_quartile": [
+        0.9956989247311828,
+        0.9965883244882486,
+        0.9985554351751534,
+        0.9992805755395684
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.00341796875,
+        0.00146484375,
+        0.00341796875,
+        0.00146484375
+      ],
+      "mean_entropy": 0.0075767799728307245,
+      "mean_p_correct": 0.9963013203396969,
+      "mean_p_stored_values": 0.9997208630520618
+    },
+    "2048": {
+      "n_queries": 8192,
+      "acc": 0.9976806640625,
+      "error_shares": {
+        "collision": 1.0,
+        "stray": 0.0,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.0023193359375,
+      "chance_collision_share": 0.39471435546875,
+      "acc_by_write_order_quartile": [
+        0.9990234375,
+        0.9951171875,
+        0.998046875,
+        0.99853515625
+      ],
+      "acc_by_gap_quartile": [
+        0.9968404423380727,
+        0.9981158737635422,
+        0.9982062780269059,
+        0.9974226804123711
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.0009765625,
+        0.0048828125,
+        0.001953125,
+        0.00146484375
+      ],
+      "mean_entropy": 0.009996491237119707,
+      "mean_p_correct": 0.9957254905011659,
+      "mean_p_stored_values": 0.9995687536284095
+    },
+    "4096": {
+      "n_queries": 8192,
+      "acc": 0.99609375,
+      "error_shares": {
+        "collision": 0.84375,
+        "stray": 0.15625,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.0032958984375,
+      "chance_collision_share": 0.3974609375,
+      "acc_by_write_order_quartile": [
+        0.99609375,
+        0.99658203125,
+        0.998046875,
+        0.99365234375
+      ],
+      "acc_by_gap_quartile": [
+        0.9979746835443037,
+        0.9980943306336351,
+        0.9972209356183418,
+        0.9908116385911179
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.00341796875,
+        0.0029296875,
+        0.0009765625,
+        0.005859375
+      ],
+      "mean_entropy": 0.016023769576100407,
+      "mean_p_correct": 0.9928162179733633,
+      "mean_p_stored_values": 0.998542702951454
+    }
+  },
+  "geometry_L512": {
+    "block0/value_pos": {
+      "key_overlap": 0.12192331254482269,
+      "safe_overlap": 0.23928184807300568,
+      "collision": 0.07959870994091034,
+      "fragmentation": 0.19695724546909332,
+      "corr_addr_safe": 0.2217686027288437,
+      "overlap_same_value": 0.9969130754470825,
+      "overlap_diff_value": 0.11505095660686493,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block0/key_pos": {
+      "key_overlap": 0.1279609501361847,
+      "safe_overlap": 0.23584827780723572,
+      "collision": 0.0864495187997818,
+      "fragmentation": 0.19433684647083282,
+      "corr_addr_safe": 0.19032245874404907,
+      "overlap_same_value": 0.12601003050804138,
+      "overlap_diff_value": 0.1279757022857666,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block1/value_pos": {
+      "key_overlap": 0.3787655234336853,
+      "safe_overlap": 0.19101174175739288,
+      "collision": 0.2472829520702362,
+      "fragmentation": 0.059529177844524384,
+      "corr_addr_safe": 0.6009165048599243,
+      "overlap_same_value": 0.4615281820297241,
+      "overlap_diff_value": 0.37811604142189026,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block1/key_pos": {
+      "key_overlap": 0.6599718332290649,
+      "safe_overlap": 0.21610482037067413,
+      "collision": 0.4867856502532959,
+      "fragmentation": 0.042918670922517776,
+      "corr_addr_safe": 0.391847163438797,
+      "overlap_same_value": 0.6558313369750977,
+      "overlap_diff_value": 0.6600055694580078,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block2/value_pos": {
+      "key_overlap": 0.5935960412025452,
+      "safe_overlap": 0.21526727080345154,
+      "collision": 0.4385353922843933,
+      "fragmentation": 0.0602065846323967,
+      "corr_addr_safe": 0.44118303060531616,
+      "overlap_same_value": 0.7847661972045898,
+      "overlap_diff_value": 0.5920935869216919,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block2/key_pos": {
+      "key_overlap": 0.9275324940681458,
+      "safe_overlap": 0.614872932434082,
+      "collision": 0.35179001092910767,
+      "fragmentation": 0.039130374789237976,
+      "corr_addr_safe": 0.31715574860572815,
+      "overlap_same_value": 0.9270628690719604,
+      "overlap_diff_value": 0.9275361895561218,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block3/value_pos": {
+      "key_overlap": 0.6622251272201538,
+      "safe_overlap": 0.33389461040496826,
+      "collision": 0.41335147619247437,
+      "fragmentation": 0.08502095937728882,
+      "corr_addr_safe": 0.34630876779556274,
+      "overlap_same_value": 0.8325388431549072,
+      "overlap_diff_value": 0.6608883142471313,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block3/key_pos": {
+      "key_overlap": 0.9185550808906555,
+      "safe_overlap": 0.6395652294158936,
+      "collision": 0.32617485523223877,
+      "fragmentation": 0.04718497768044472,
+      "corr_addr_safe": 0.27271172404289246,
+      "overlap_same_value": 0.9188152551651001,
+      "overlap_diff_value": 0.9185538291931152,
+      "n_same_value_pairs_per_seq": 31.421875
+    }
+  }
+}

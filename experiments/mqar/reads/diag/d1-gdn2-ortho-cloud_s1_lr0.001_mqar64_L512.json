@@ -1,0 +1,187 @@
+{
+  "run": "d1-gdn2-ortho-cloud_s1_lr0.001_mqar64_L512",
+  "ckpt": "results_pub/ckpt/d1-gdn2-ortho-cloud_s1_lr0.001_mqar64_L512.final.pt",
+  "step": 20000,
+  "num_pairs": 64,
+  "alloc_mode": "pairwise",
+  "errors": {
+    "512": {
+      "n_queries": 8192,
+      "acc": 0.8446044921875,
+      "error_shares": {
+        "collision": 0.9992144540455616,
+        "stray": 0.0007855459544383347,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.1552734375,
+      "chance_collision_share": 0.39434814453125,
+      "acc_by_write_order_quartile": [
+        0.83837890625,
+        0.845703125,
+        0.8486328125,
+        0.845703125
+      ],
+      "acc_by_gap_quartile": [
+        0.821505376344086,
+        0.8415466262319939,
+        0.8559046587215602,
+        0.8510791366906475
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.1611328125,
+        0.154296875,
+        0.1513671875,
+        0.154296875
+      ],
+      "mean_entropy": 0.5721039839442739,
+      "mean_p_correct": 0.7405061957511598,
+      "mean_p_stored_values": 0.9981909702873963
+    },
+    "2048": {
+      "n_queries": 8192,
+      "acc": 0.83984375,
+      "error_shares": {
+        "collision": 0.9984756097560976,
+        "stray": 0.001524390243902439,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.159912109375,
+      "chance_collision_share": 0.39471435546875,
+      "acc_by_write_order_quartile": [
+        0.85498046875,
+        0.8525390625,
+        0.83056640625,
+        0.8212890625
+      ],
+      "acc_by_gap_quartile": [
+        0.8383359662980516,
+        0.8483278379651437,
+        0.8488789237668162,
+        0.8216494845360824
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.14453125,
+        0.1474609375,
+        0.16943359375,
+        0.17822265625
+      ],
+      "mean_entropy": 0.573295390673052,
+      "mean_p_correct": 0.7358846449407304,
+      "mean_p_stored_values": 0.9977229233154503
+    },
+    "4096": {
+      "n_queries": 8192,
+      "acc": 0.82470703125,
+      "error_shares": {
+        "collision": 0.9979108635097493,
+        "stray": 0.0020891364902506965,
+        "non_value": 0.0
+      },
+      "collision_rate": 0.1749267578125,
+      "chance_collision_share": 0.3974609375,
+      "acc_by_write_order_quartile": [
+        0.83251953125,
+        0.8369140625,
+        0.822265625,
+        0.80712890625
+      ],
+      "acc_by_gap_quartile": [
+        0.8430379746835444,
+        0.8346831824678418,
+        0.8202871699861046,
+        0.8004083716181726
+      ],
+      "collision_rate_by_write_order_quartile": [
+        0.16748046875,
+        0.16259765625,
+        0.17724609375,
+        0.1923828125
+      ],
+      "mean_entropy": 0.5803746707252917,
+      "mean_p_correct": 0.724357946737271,
+      "mean_p_stored_values": 0.9976079565676628
+    }
+  },
+  "geometry_L512": {
+    "block0/value_pos": {
+      "key_overlap": 0.08927897363901138,
+      "safe_overlap": 0.2287646234035492,
+      "collision": 0.0608050711452961,
+      "fragmentation": 0.200290709733963,
+      "corr_addr_safe": 0.17051225900650024,
+      "overlap_same_value": 0.9916796684265137,
+      "overlap_diff_value": 0.08219128102064133,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block0/key_pos": {
+      "key_overlap": 0.08644907921552658,
+      "safe_overlap": 0.20643655955791473,
+      "collision": 0.06497243791818619,
+      "fragmentation": 0.18495991826057434,
+      "corr_addr_safe": 0.09368441253900528,
+      "overlap_same_value": 0.08787376433610916,
+      "overlap_diff_value": 0.08643742650747299,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block1/value_pos": {
+      "key_overlap": 0.21161557734012604,
+      "safe_overlap": 0.24609117209911346,
+      "collision": 0.1354677379131317,
+      "fragmentation": 0.16994333267211914,
+      "corr_addr_safe": 0.3665085732936859,
+      "overlap_same_value": 0.9963253736495972,
+      "overlap_diff_value": 0.20545214414596558,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block1/key_pos": {
+      "key_overlap": 0.536858320236206,
+      "safe_overlap": 0.23364268243312836,
+      "collision": 0.37177401781082153,
+      "fragmentation": 0.06855840981006622,
+      "corr_addr_safe": 0.39451590180397034,
+      "overlap_same_value": 0.5314691662788391,
+      "overlap_diff_value": 0.5369014143943787,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block2/value_pos": {
+      "key_overlap": 0.17833784222602844,
+      "safe_overlap": 0.18066810071468353,
+      "collision": 0.1317526251077652,
+      "fragmentation": 0.1340828835964203,
+      "corr_addr_safe": 0.22720053791999817,
+      "overlap_same_value": 0.31350359320640564,
+      "overlap_diff_value": 0.17727580666542053,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block2/key_pos": {
+      "key_overlap": 0.5746758580207825,
+      "safe_overlap": 0.4001936912536621,
+      "collision": 0.28649547696113586,
+      "fragmentation": 0.1120133176445961,
+      "corr_addr_safe": 0.4692961573600769,
+      "overlap_same_value": 0.570890486240387,
+      "overlap_diff_value": 0.5747050046920776,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block3/value_pos": {
+      "key_overlap": 0.10896711051464081,
+      "safe_overlap": 0.06744803488254547,
+      "collision": 0.09807079285383224,
+      "fragmentation": 0.05655171349644661,
+      "corr_addr_safe": 0.16505154967308044,
+      "overlap_same_value": 0.2658033072948456,
+      "overlap_diff_value": 0.10773561894893646,
+      "n_same_value_pairs_per_seq": 31.421875
+    },
+    "block3/key_pos": {
+      "key_overlap": 0.826685905456543,
+      "safe_overlap": 0.44007208943367004,
+      "collision": 0.48292437195777893,
+      "fragmentation": 0.09631059318780899,
+      "corr_addr_safe": -0.3145475387573242,
+      "overlap_same_value": 0.823881983757019,
+      "overlap_diff_value": 0.826707661151886,
+      "n_same_value_pairs_per_seq": 31.421875
+    }
+  }
+}

@@ -1,0 +1,3 @@
+arm,family,use_degree2,seed,lr,steps,params,train_L,r2_256,r2_512,r2_1024,final_train_loss,wall_s
+step2-gdn2,gdn2,True,0,0.001,4000,332057,256,-0.0028,-0.0021,-0.0071,0.241986,2788.5
+step2-gdn2,gdn2,True,1,0.001,4000,332057,256,-0.0030,-0.0022,-0.0069,0.147994,2624.6

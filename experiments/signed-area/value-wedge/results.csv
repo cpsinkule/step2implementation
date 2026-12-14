@@ -1,0 +1,2 @@
+arm,family,use_degree2,seed,lr,steps,params,train_L,supervision,r2_256,r2_512,r2_1024,final_train_loss,wall_s
+step2v-gdn2-p16,gdn2,True,0,0.0003,20000,415793,128,per_position,0.9973,0.9788,0.9475,0.000063,16535.0

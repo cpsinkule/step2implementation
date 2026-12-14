@@ -1,0 +1,46 @@
+{
+  "run": "d1-gdn2-reff-frac-w0.1-cloud_s3_lr0.001_mqar96_L512",
+  "ckpt": "results_pub/ckpt/d1-gdn2-reff-frac-w0.1-cloud_s3_lr0.001_mqar96_L512.final.pt",
+  "table": {
+    "L512_p32": {
+      "acc": 0.99853515625,
+      "collision_share": 0.3333333333333333
+    },
+    "L512_p64": {
+      "acc": 0.9990234375,
+      "collision_share": 1.0
+    },
+    "L512_p96": {
+      "acc": 0.9873046875,
+      "collision_share": 0.9743589743589743
+    },
+    "L512_p112": {
+      "acc": 0.9718191964285714,
+      "collision_share": 0.9801980198019802
+    },
+    "L512_p128": {
+      "acc": 0.9520263671875,
+      "collision_share": 0.9745547073791349
+    },
+    "L2048_p32": {
+      "acc": 0.998046875,
+      "collision_share": 0.5
+    },
+    "L2048_p64": {
+      "acc": 0.99755859375,
+      "collision_share": 1.0
+    },
+    "L2048_p96": {
+      "acc": 0.9851888020833334,
+      "collision_share": 0.9560439560439561
+    },
+    "L2048_p112": {
+      "acc": 0.970703125,
+      "collision_share": 0.9619047619047619
+    },
+    "L2048_p128": {
+      "acc": 0.95263671875,
+      "collision_share": 0.9716494845360825
+    }
+  }
+}

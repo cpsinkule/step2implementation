@@ -1,0 +1,5 @@
+{"tag": "local-mq", "arm": "overwrite-frame-gdn2-mq", "tf32": false, "compiled": false, "s_per_step": 3.375, "peak_gb": 7.82, "loss": 4.8747}
+{"tag": "cloud-base", "arm": "overwrite-frame-gdn2-cloud", "tf32": false, "compiled": false, "s_per_step": 3.969, "peak_gb": 24.8, "loss": 4.8799}
+{"tag": "cloud-tf32", "arm": "overwrite-frame-gdn2-cloud", "tf32": true, "compiled": false, "s_per_step": 3.85, "peak_gb": 24.8, "loss": 4.8799}
+{"tag": "cloud-full", "arm": "overwrite-frame-gdn2-cloud", "tf32": true, "compiled": true, "s_per_step": 3.76, "peak_gb": 25.55, "loss": 4.8921}
+{"tag": "cloud-ow", "arm": "overwrite-v2-gdn2-cloud", "tf32": true, "compiled": true, "s_per_step": 3.694, "peak_gb": 25.05, "loss": 4.8927}
