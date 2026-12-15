@@ -30,8 +30,10 @@ def main():
                     choices=["final", "per_position"])
     ap.add_argument("--gate2-init", type=float, default=0.0)
     ap.add_argument("--split-norms", action="store_true")
-    ap.add_argument("--scan-impl", default=None, choices=["chunked", "fused", "no_replay"],
-                    help="no_replay accelerates degree-2 GDN/GDN2 and uses fused for controls")
+    ap.add_argument("--scan-impl", choices=["auto", "chunked", "fused", "no_replay"],
+                    help="auto uses no_replay for supported Step2 scans (default)")
+    ap.add_argument("--scan-fallback", choices=["chunked", "fused"],
+                    help="backend for unsupported auto scans (default: chunked)")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
@@ -44,6 +46,8 @@ def main():
         overrides["gate2_init"] = args.gate2_init
     if args.split_norms:
         overrides["split_norms"] = True
+    if args.scan_fallback:
+        overrides["scan_fallback"] = args.scan_fallback
     if args.scan_impl:
         impl = args.scan_impl
         if impl == "no_replay" and (not args.degree2 or args.family not in ("gdn", "gdn2")):

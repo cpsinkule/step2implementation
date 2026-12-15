@@ -54,10 +54,19 @@ OMP_NUM_THREADS=2 python scripts/demo.py --bench --device cuda --batch 16 --leng
 
 ### Training without area replay
 
-Use `Step2Config(scan_impl="no_replay")` to opt in on GDN2 or GDN with
-the standard signed-area readout, 16 keys and 32 values per head. This
-keeps the same weights and output shapes. The standard mixer skips the
-terminal state for short independent inputs. For longer sequences the
+By default, `Step2Config()` and `scan(...)` select `no_replay` at runtime
+for GDN2 or GDN with the standard signed-area readout, 16 keys and 32
+values per head, and FP32 scan inputs on CUDA with Triton. Projections
+can use mixed precision. No weights or output shapes change.
+
+The default `"auto"` setting keeps the previous backend for unsupported
+inputs. This is `chunked` for the general mixer and `fused` for the language
+model and time-series trainers. Partial chunks can use the sequential
+reference when the optimized path is unavailable. Explicit settings such
+as `Step2Config(scan_impl="chunked")` still select the requested backend.
+
+The standard mixer skips the terminal state for short independent inputs.
+For longer sequences the
 [new backend](src/no_replay.py) carries both memories and their gradients
 across tiles of up to 32 tokens. Partial final tiles are supported.
 [Usage and streaming example](docs/scan.md#signed-areas-without-backward-replay).

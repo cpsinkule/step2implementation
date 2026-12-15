@@ -51,7 +51,7 @@ PRESETS = {
                 seeds=[0, 1, 2], lrs=[1e-3, 3e-4], steps=20000, log_every=500,
                 supervision="per_position", train_l=128,
                 cell_extra=["--gate2-init", "0.02", "--split-norms",
-                            "--scan-impl", "fused"],
+                            "--scan-fallback", "fused"],
                 # The two per-position grids share filenames.
                 default_out="results_pp2"),
 }
@@ -112,8 +112,8 @@ def main():
     ap.add_argument("--compile", action=argparse.BooleanOptionalAction, default=False)
     ap.add_argument("--out", default=None,
                     help="results dir (default: preset-specific)")
-    ap.add_argument("--scan-impl", choices=["chunked", "fused", "no_replay"], default=None,
-                    help="no_replay selects the fast Step2 GDN/GDN2 scan and fused controls")
+    ap.add_argument("--scan-impl", choices=["auto", "chunked", "fused", "no_replay"],
+                    help="auto uses no_replay where supported and the preset backend otherwise")
     ap.add_argument("--smoke", action="store_true",
                     help="30-step run of every arm on one GPU, then exit")
     ap.add_argument("--dry-run", action="store_true")
@@ -128,10 +128,7 @@ def main():
     args.supervision = preset["supervision"]
     args.cell_extra = list(preset.get("cell_extra", []))
     if args.scan_impl:
-        if "--scan-impl" in args.cell_extra:
-            args.cell_extra[args.cell_extra.index("--scan-impl") + 1] = args.scan_impl
-        else:
-            args.cell_extra += ["--scan-impl", args.scan_impl]
+        args.cell_extra += ["--scan-impl", args.scan_impl]
     if args.train_l is None:
         args.train_l = preset.get("train_l", 256)
     args.out = str(Path(args.out or ROOT / preset.get("default_out", "results")).resolve())

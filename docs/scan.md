@@ -100,14 +100,31 @@ and derivatives.
 
 ## Signed areas without backward replay
 
-Set `Step2Config(scan_impl="no_replay")` for a GDN or GDN2 mixer with
-`use_degree2=True` and `deg2_mode="lambda2k"`. [The CUDA kernels](../src/no_replay.py)
-use FP32, 16 keys and 32 value channels per head. Projections can run under
-autocast. Use the repository's FP32 precision settings for the two batched
-matrix products. Other dimensions, CPU, diagonal transitions, FP64 or missing
-Triton use the sequential reference. The optimized path supplies first-order
-training gradients and handles its own activation storage. The checkpoint
-and compile flags for the eager scan have no effect here.
+`Step2Config(scan_impl="auto")` and `scan(..., impl="auto")` are the defaults.
+Selection happens on each call using the projected tensors, so the same
+model can move between devices. GDN and GDN2 with `use_degree2=True` and
+`deg2_mode="lambda2k"` use [the no-replay kernels](../src/no_replay.py)
+when Triton is available and the scan tensors and optional carry are FP32
+on the same CUDA device, with 16 keys and 32 value channels per head.
+Projections can run under autocast. Use the repository's FP32 precision
+settings for the two batched matrix products.
+
+For other inputs, automatic selection preserves the previous backend.
+
+| Entry point | Fallback for full chunks |
+| --- | --- |
+| Direct scan, general mixer, standard signed-area training | `chunked` |
+| Language-model and time-series training, signed-area `pp2` preset | `fused` with its PyTorch fallback |
+| Other second-order readouts | Their own implementations using the entry point's fallback |
+
+For partial chunks unsupported by the tiled fallback, automatic selection
+uses the sequential reference. Override the fallback with `scan_fallback`
+on the config or `fallback` on the scan. Explicit backend choices bypass
+automatic selection. In particular, explicit `no_replay` retains its
+sequential fallback for unsupported signed-area inputs. Errors from a
+selected kernel propagate. The optimized path supplies first-order training
+gradients and handles its own activation storage. Checkpoint and compile
+flags for the eager scan apply only when that scan runs.
 
 For each local query at position `t`, transport each earlier key through
 the transitions after its write. This is shared across value channels.
@@ -129,8 +146,8 @@ from src.scan import scan
 
 left = tuple(x[:, :split] for x in xs)
 right = tuple(x[:, split:] for x in xs)
-y1, a1, carry = scan(*left, impl="no_replay")
-y2, a2, final = scan(*right, impl="no_replay", state0=carry)
+y1, a1, carry = scan(*left)
+y2, a2, final = scan(*right, state0=carry)
 ```
 
 The carry contains both the first-order vectors and the antisymmetric

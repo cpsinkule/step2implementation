@@ -323,15 +323,26 @@ def scan_chunked(log_alpha, w, r, k, v, q, qa=None, qb=None, state0=None,
     return y1.reshape(B, L, P), y2, (S1, Om)
 
 
-def scan_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0=None, chunk=32,
-                   return_state=True):
-    """Signed-area scan with bounded local tiles and arbitrary sequence length.
+def no_replay_supported(log_alpha, w, r, k, v, q, qa, qb, state0=None):
+    """Check actual scan tensors after projection, head folding and autocast."""
+    if (not k.is_cuda or k.ndim != 3 or k.shape[-1] != 16
+            or v.ndim != 3 or v.shape[-1] != 32 or w is None or r is None
+            or qa is None or qb is None):
+        return False
+    tensors = (log_alpha, w, r, k, v, q, qa, qb, *(state0 or ()))
+    if any(x is None or x.device != k.device or x.dtype != torch.float32 for x in tensors):
+        return False
+    from .fused import HAS_TRITON
+    if not HAS_TRITON:
+        return False
+    # Avoid loading the optional module on older builds without its APIs.
+    import triton.language as tl
+    return hasattr(tl, "cumsum") and hasattr(getattr(torch, "compiler", None), "disable")
 
-    The mixer can omit the terminal state. In particular a short independent
-    sequence then needs no matrix state at all. Keep Triton optional on CPU.
-    """
-    if chunk < 1 or k.ndim != 3 or min(k.shape) < 1:
-        raise ValueError("Expected a positive chunk and nonempty [B,L,n] keys")
+
+def _validate_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0):
+    if k.ndim != 3 or min(k.shape) < 1:
+        raise ValueError("Expected nonempty [B,L,n] keys")
     batch, length, n = k.shape
     if (v.ndim != 3 or v.shape[:2] != (batch, length)
             or any(x is None or x.shape != k.shape for x in (log_alpha, q, qa, qb))
@@ -339,52 +350,70 @@ def scan_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0=None, chunk=32,
             or (w is not None and (w.shape != k.shape or r.shape != k.shape))):
         raise ValueError("Expected two area queries and matching scan dimensions")
     p = v.shape[-1]
-    if state0 is not None and (len(state0) != 2 or state0[0].shape != (batch, p, n)
+    if state0 is not None and (len(state0) != 2 or any(t is None for t in state0)
+                               or state0[0].shape != (batch, p, n)
                                or state0[1].shape != (batch, p, n, n)):
         raise ValueError("Expected state shapes [B,P,n] and [B,P,n,n]")
-    args = (log_alpha, w, r, k, v, q, qa, qb)
-    if k.is_cuda and n == 16 and p == 32 and w is not None and all(
-            x.device == k.device and x.dtype == torch.float32
-            for x in (*args, *(state0 or ()))):
-        from .fused import HAS_TRITON
-        if HAS_TRITON:
-            from .no_replay import scan_no_replay as cuda_scan
-            with torch.cuda.device(k.device):
-                return cuda_scan(*args, state0, chunk, return_state)
-    y, area, end = scan_reference(*args, state0)
-    return y, area, end if return_state else None
+
+
+def scan_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0=None, chunk=32,
+                   return_state=True):
+    """Explicit signed-area scan with sequential reference fallback."""
+    return scan(log_alpha, w, r, k, v, q, qa, qb, state0, impl="no_replay",
+                chunk=chunk, return_state=return_state)
 
 
 def scan(log_alpha, w, r, k, v, q, qa=None, qb=None, state0=None,
-         impl="chunked", chunk=64, use_checkpoint=False, use_compile=False,
-         log_rho=None, vd_route="auto"):
+         impl="auto", chunk=64, use_checkpoint=False, use_compile=False,
+         log_rho=None, vd_route="auto", *, fallback="chunked", return_state=True):
+    """Prefer no_replay where supported. Explicit backends retain their semantics.
+
+    The mixer omits terminal state so a short, independent input needs no
+    matrix state. Direct callers get the differentiable carry by default.
+    """
     if (qa is None) != (qb is None):
         raise ValueError("qa and qb must either both be present or both be absent")
+    args = (log_alpha, w, r, k, v, q, qa, qb, state0)
+    if impl in ("auto", "no_replay"):
+        if chunk < 1:
+            raise ValueError("chunk must be positive")
+        if impl == "auto" and fallback not in ("chunked", "fused"):
+            raise ValueError(f"unknown fallback {fallback!r}")
+        _check_value_decay(log_rho, qa is not None)
+        supported = no_replay_supported(*args)
+        if supported or impl == "no_replay":
+            _validate_no_replay(*args)
+        if supported:
+            from .no_replay import scan_no_replay as cuda_scan
+            with torch.cuda.device(k.device):
+                return cuda_scan(*args, chunk, return_state)
+        # The legacy tiled scans require full chunks. Keep arbitrary lengths
+        # usable on CPU and when moving a model off a supported accelerator.
+        if impl == "no_replay" or k.shape[1] % chunk:
+            impl = "reference"
+        elif fallback == "fused" and log_alpha.dtype != torch.float32:
+            impl = "chunked"  # The older fused kernels also require FP32.
+        else:
+            impl = fallback
+
     if impl == "reference":
-        return scan_reference(log_alpha, w, r, k, v, q, qa, qb, state0,
-                              log_rho=log_rho)
-    if impl == "chunked":
-        return scan_chunked(log_alpha, w, r, k, v, q, qa, qb, state0,
-                            chunk=chunk, use_checkpoint=use_checkpoint,
-                            use_compile=use_compile, log_rho=log_rho,
-                            vd_route=vd_route)
-    if impl == "fused":
-        return scan_chunked(log_alpha, w, r, k, v, q, qa, qb, state0,
-                            chunk=chunk, use_checkpoint=use_checkpoint,
-                            use_compile=False, phase_a="fused",
-                            log_rho=log_rho, vd_route=vd_route)
-    if log_rho is not None:
+        result = scan_reference(*args, log_rho=log_rho)
+    elif impl in ("chunked", "fused"):
+        result = scan_chunked(*args, chunk=chunk, use_checkpoint=use_checkpoint,
+                              use_compile=use_compile and impl == "chunked",
+                              phase_a="fused" if impl == "fused" else "eager",
+                              log_rho=log_rho, vd_route=vd_route)
+    elif log_rho is not None:
         raise NotImplementedError(f"value-side decay is not wired for impl {impl!r}")
-    if impl == "no_replay":
-        return scan_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0, chunk)
-    if impl == "matmul":
+    elif impl == "matmul":
         # tensor-core-ready SSD/GLA-style form: diagonal families directly,
         # rank-one/delta-rule families via the WY/UT transform.
         if w is None:
             from .matmul_scan import scan_matmul_diag
-            return scan_matmul_diag(log_alpha, k, v, q, qa, qb, state0,
-                                    chunk=chunk)
-        from .matmul_scan import scan_matmul_wy
-        return scan_matmul_wy(log_alpha, w, r, k, v, q, qa, qb, state0,
-                              chunk=chunk)
-    raise ValueError(f"unknown impl {impl!r}")
+            result = scan_matmul_diag(log_alpha, k, v, q, qa, qb, state0, chunk=chunk)
+        else:
+            from .matmul_scan import scan_matmul_wy
+            result = scan_matmul_wy(*args, chunk=chunk)
+    else:
+        raise ValueError(f"unknown impl {impl!r}")
+    return result if return_state else (result[0], result[1], None)

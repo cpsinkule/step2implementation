@@ -68,9 +68,11 @@ def load_signed_area_model(ckpt_path, family, use_degree2, device):
         cfg = Step2Config(**cfg_kw)
     else:
         cfg = infer_cfg_from_state_dict(sd, family, use_degree2)
-    if (device.type == "cuda" and cfg.use_degree2 and cfg.key_dim == 16
-            and cfg.scan_impl == "chunked"):
-        cfg.scan_impl = "fused"
+    if device.type == "cuda" and cfg.use_degree2 and cfg.key_dim == 16:
+        if cfg.scan_impl == "auto":
+            cfg.scan_fallback = "fused"
+        elif cfg.scan_impl == "chunked":
+            cfg.scan_impl = "fused"
     model = Backbone(cfg)
     model.load_state_dict(sd)
     return model.to(device), cfg
