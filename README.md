@@ -52,6 +52,48 @@ OMP_NUM_THREADS=2 python scripts/demo.py --bench --device cuda --batch 16 --leng
 [Kernel correctness tests](tests/test_fused.py) ·
 [Scan derivation](docs/scan.md)
 
+### Training without area replay
+
+Use `Step2Config(scan_impl="no_replay")` to opt in on GDN2 or GDN with
+the standard signed-area readout, 16 keys and 32 values per head. This
+keeps the same weights and output shapes. The standard mixer skips the
+terminal state for short independent inputs. For longer sequences the
+[new backend](src/no_replay.py) carries both memories and their gradients
+across tiles of up to 32 tokens. Partial final tiles are supported.
+[Usage and streaming example](docs/scan.md#signed-areas-without-backward-replay).
+
+On the same RTX 2080 Ti, a fresh 128-token, two-block run took **11.28 ms**
+and **205 MiB** with `no_replay`, versus **15.71 ms** and **452 MiB** with
+the fused baseline tuned to four values per tile and two warps. The
+requested chunk size was 64 for both backends. The new backend splits
+that into 32-token tiles. Timing includes forward, loss, backward and
+gradient clearing, excluding the optimizer.
+
+The following measurements isolate one forward and backward scan with
+32 batch-heads and identical input tensors. Both scans use 32-token chunks.
+The benchmark compares both outputs and all eight input gradients.
+
+| Tokens | Fused | No replay | No replay peak above inputs |
+| ---: | ---: | ---: | ---: |
+| 512 | 15.72 ms | 2.36 ms | 145 MiB |
+| 1,024 | 36.21 ms | 4.86 ms | 287 MiB |
+| 2,048 | 90.61 ms | 9.59 ms | 572 MiB |
+| 4,096 | 258.66 ms | 19.02 ms | 1,144 MiB |
+
+Scan timings are medians of 30 CUDA graph runs. Memory is measured
+separately in eager mode. The largest absolute difference was 5.73 × 10⁻⁶
+or less. Results depend on GPU, shape and software versions.
+
+```bash
+export OMP_NUM_THREADS=2 STEP2_FUSED_PB=4 STEP2_FUSED_WARPS=2
+python scripts/demo.py --bench --device cuda --batch 16 --length 128 --iters 20
+python scripts/bench_no_replay.py --lengths 38 128 256 512 1024 2048 4096
+python -m pytest -q tests/test_no_replay.py
+```
+
+[Two-block measurements](experiments/benchmarks/no-replay-backbone-rtx2080ti.jsonl) ·
+[Scan measurements](experiments/benchmarks/no-replay-scans-rtx2080ti.jsonl)
+
 ## Does the extra state help?
 
 In a signed-area experiment, models trained on 128 steps were evaluated on

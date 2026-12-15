@@ -14,7 +14,7 @@ from .allocation import allocation_geometry_loss, readside_harm_loss
 from .attention import AttentionMixer
 from .config import Step2Config
 from .effective import effective_read_aux
-from .scan import scan
+from .scan import scan, scan_no_replay
 from .transitions import Transition, softplus_inv
 from .value_side import centred_values, rho_bias
 
@@ -215,7 +215,11 @@ class Step2Mixer(nn.Module):
                     head_args, self._read_targets, B, H,
                     self.cfg.alloc_chunk or 32, self.cfg.alloc_tau,
                     self.cfg.alloc_eff_form)
-            if mode == "overwrite":
+            if self.cfg.scan_impl == "no_replay" and mode == "lambda2k":
+                y1, y2, _ = scan_no_replay(
+                    *head_args, fold(_keep(qa), n), fold(_keep(qb), n),
+                    chunk=self.cfg.chunk, return_state=False)
+            elif mode == "overwrite":
                 from .scan_ow import scan_ow
                 y1, y2, _ = scan_ow(
                     *head_args,

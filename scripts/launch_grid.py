@@ -112,8 +112,8 @@ def main():
     ap.add_argument("--compile", action=argparse.BooleanOptionalAction, default=False)
     ap.add_argument("--out", default=None,
                     help="results dir (default: preset-specific)")
-    ap.add_argument("--scan-impl", choices=["chunked", "fused"], default=None,
-                    help="override the preset scan implementation")
+    ap.add_argument("--scan-impl", choices=["chunked", "fused", "no_replay"], default=None,
+                    help="no_replay selects the fast Step2 GDN/GDN2 scan and fused controls")
     ap.add_argument("--smoke", action="store_true",
                     help="30-step run of every arm on one GPU, then exit")
     ap.add_argument("--dry-run", action="store_true")
