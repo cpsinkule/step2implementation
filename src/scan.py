@@ -8,7 +8,7 @@ vectors per value channel) and antisymmetric Om [B, P, n, n]:
     y1_t = S1_t q_t                     [B, P]
     y2_t = qa_tᵀ Om_t qb_t              [B, P]   (qᵀ Om q ≡ 0, hence two queries)
 
-Two implementations:
+Scan implementations:
 - scan_reference: plain sequential loop over L. Ground truth for tests.
 - scan_chunked:   Phase A accumulates chunk summaries (P prefix operator,
   Z1/Z2 zero-init group increments) with a C-step loop vectorized over
@@ -16,6 +16,8 @@ Two implementations:
   per-position Om); phase B stitches chunk-start states sequentially over
   L/C chunks via the group action; phase C reconstructs all outputs in
   batched einsums. Diagonal-only transitions keep the prefix as a vector.
+- scan_no_replay: bounded tiles of transported keys, signed-area
+  derivatives from prefix totals, and a differentiable boundary scan.
 
 Pass qa = qb = None for the degree-1-only control (no Om is ever formed).
 """
@@ -321,6 +323,38 @@ def scan_chunked(log_alpha, w, r, k, v, q, qa=None, qb=None, state0=None,
     return y1.reshape(B, L, P), y2, (S1, Om)
 
 
+def scan_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0=None, chunk=32,
+                   return_state=True):
+    """Signed-area scan with bounded local tiles and arbitrary sequence length.
+
+    The mixer can omit the terminal state. In particular a short independent
+    sequence then needs no matrix state at all. Keep Triton optional on CPU.
+    """
+    if chunk < 1 or k.ndim != 3 or min(k.shape) < 1:
+        raise ValueError("Expected a positive chunk and nonempty [B,L,n] keys")
+    batch, length, n = k.shape
+    if (v.ndim != 3 or v.shape[:2] != (batch, length)
+            or any(x is None or x.shape != k.shape for x in (log_alpha, q, qa, qb))
+            or (w is None) != (r is None)
+            or (w is not None and (w.shape != k.shape or r.shape != k.shape))):
+        raise ValueError("Expected two area queries and matching scan dimensions")
+    p = v.shape[-1]
+    if state0 is not None and (len(state0) != 2 or state0[0].shape != (batch, p, n)
+                               or state0[1].shape != (batch, p, n, n)):
+        raise ValueError("Expected state shapes [B,P,n] and [B,P,n,n]")
+    args = (log_alpha, w, r, k, v, q, qa, qb)
+    if k.is_cuda and n == 16 and p == 32 and w is not None and all(
+            x.device == k.device and x.dtype == torch.float32
+            for x in (*args, *(state0 or ()))):
+        from .fused import HAS_TRITON
+        if HAS_TRITON:
+            from .no_replay import scan_no_replay as cuda_scan
+            with torch.cuda.device(k.device):
+                return cuda_scan(*args, state0, chunk, return_state)
+    y, area, end = scan_reference(*args, state0)
+    return y, area, end if return_state else None
+
+
 def scan(log_alpha, w, r, k, v, q, qa=None, qb=None, state0=None,
          impl="chunked", chunk=64, use_checkpoint=False, use_compile=False,
          log_rho=None, vd_route="auto"):
@@ -341,6 +375,8 @@ def scan(log_alpha, w, r, k, v, q, qa=None, qb=None, state0=None,
                             log_rho=log_rho, vd_route=vd_route)
     if log_rho is not None:
         raise NotImplementedError(f"value-side decay is not wired for impl {impl!r}")
+    if impl == "no_replay":
+        return scan_no_replay(log_alpha, w, r, k, v, q, qa, qb, state0, chunk)
     if impl == "matmul":
         # tensor-core-ready SSD/GLA-style form: diagonal families directly,
         # rank-one/delta-rule families via the WY/UT transform.

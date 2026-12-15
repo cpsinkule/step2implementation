@@ -107,9 +107,12 @@ class Step2Config:
             raise ValueError(f"unknown alloc_form {self.alloc_form!r}")
         if self.alloc_target not in ("confusability", "zero"):
             raise ValueError(f"unknown alloc_target {self.alloc_target!r}")
-        if self.scan_impl not in ("chunked", "reference", "fused", "matmul",
+        if self.scan_impl not in ("chunked", "reference", "fused", "no_replay", "matmul",
                                   "cloud"):
             raise ValueError(f"unknown scan_impl {self.scan_impl!r}")
+        if self.scan_impl == "no_replay" and (
+                not self.use_degree2 or self.deg2_mode != "lambda2k"):
+            raise ValueError("no_replay requires the lambda2k degree-2 readout")
         if self.scan_impl == "cloud" and self.use_degree2 and (
                 self.deg2_mode not in ("overwrite", "overwrite_frame")):
             raise ValueError("scan_impl='cloud' is wired for degree-1 arms "

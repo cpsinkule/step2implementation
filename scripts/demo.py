@@ -45,7 +45,7 @@ def bench(device, batch, length, iters):
     cuda = device.type == "cuda"
     implementations = ["chunked", "matmul"]
     if cuda and HAS_TRITON:
-        implementations.append("fused")
+        implementations.extend(["fused", "no_replay"])
 
     def step():
         y = model(x)

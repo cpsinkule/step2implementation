@@ -30,8 +30,8 @@ def main():
                     choices=["final", "per_position"])
     ap.add_argument("--gate2-init", type=float, default=0.0)
     ap.add_argument("--split-norms", action="store_true")
-    ap.add_argument("--scan-impl", default=None, choices=["chunked", "fused"],
-                    help="select the chunked PyTorch or fused Triton scan")
+    ap.add_argument("--scan-impl", default=None, choices=["chunked", "fused", "no_replay"],
+                    help="no_replay accelerates degree-2 GDN/GDN2 and uses fused for controls")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
@@ -45,7 +45,10 @@ def main():
     if args.split_norms:
         overrides["split_norms"] = True
     if args.scan_impl:
-        overrides["scan_impl"] = args.scan_impl
+        impl = args.scan_impl
+        if impl == "no_replay" and (not args.degree2 or args.family not in ("gdn", "gdn2")):
+            impl = "fused"
+        overrides["scan_impl"] = impl
     run_cell(args.arm, args.family, bool(args.degree2), args.seed, args.lr,
              args.steps, args.out, device, train_L=args.train_l,
              log_every=args.log_every, compile_scan=args.compile,

@@ -97,3 +97,57 @@ Intermediate pairwise tensors grow quadratically with chunk length.
 [Scan tests](../tests/test_scan.py), [matrix tests](../tests/test_matmul_scan.py)
 and [Triton tests](../tests/test_fused.py) cover outputs, carried states,
 and derivatives.
+
+## Signed areas without backward replay
+
+Set `Step2Config(scan_impl="no_replay")` for a GDN or GDN2 mixer with
+`use_degree2=True` and `deg2_mode="lambda2k"`. [The CUDA kernels](../src/no_replay.py)
+use FP32, 16 keys and 32 value channels per head. Projections can run under
+autocast. Use the repository's FP32 precision settings for the two batched
+matrix products. Other dimensions, CPU, diagonal transitions, FP64 or missing
+Triton use the sequential reference. The optimized path supplies first-order
+training gradients and handles its own activation storage. The checkpoint
+and compile flags for the eager scan have no effect here.
+
+For each local query at position `t`, transport each earlier key through
+the transitions after its write. This is shared across value channels.
+Project the resulting keys onto `q`, `qa` and `qb`. For each value channel,
+call the last two projections times the written value `a_i` and `b_i`.
+The area is half the sum of `a_i b_j − b_i a_j` for `i < j ≤ t`.
+Its derivative with respect to `a_i` is half the difference between later
+and earlier sums of `b`. The derivative for `b_i` swaps the roles and sign.
+Two saved totals and a running prefix suffice for the backward sweep.
+The transition gradients use a packed lower triangle of transported keys.
+
+For a single independent sequence up to 38 tokens that fits in the requested
+chunk, the mixer skips boundary work entirely. To see the final state or
+continue another sequence segment, call the scan directly. For example, with
+`xs = (log_alpha, w, r, k, v, q, qa, qb)` in folded-head layout, use
+
+```python
+from src.scan import scan
+
+left = tuple(x[:, :split] for x in xs)
+right = tuple(x[:, split:] for x in xs)
+y1, a1, carry = scan(*left, impl="no_replay")
+y2, a2, final = scan(*right, impl="no_replay", state0=carry)
+```
+
+The carry contains both the first-order vectors and the antisymmetric
+area matrices. Pass both tensors through without detaching to differentiate
+across the split. This example splits already-projected inputs. A separate
+causal convolution, if enabled, also needs its input history when streaming.
+
+For longer sequences, each tile has at most 32 tokens. A smaller requested
+chunk is respected. The last tile is padded with identity transitions and
+zero writes, preserving the final state. The kernels transport an identity
+basis for the prefix query maps, summarize the final writes, and apply the
+boundary equations above. The reverse boundary kernel accumulates gradients
+from both the outputs and the next boundary. Cross terms in the area read
+include ordered pairs straddling different chunks.
+
+Local work and saved key storage are quadratic in tile length. With that
+length bounded, total work and training storage are linear in sequence
+length. Streaming inference can keep just the current state between calls.
+[Tests](../tests/test_no_replay.py) check the FP64 recurrence, a terminal-only
+loss, gradients through a streaming split, padding, and mixed precision.
