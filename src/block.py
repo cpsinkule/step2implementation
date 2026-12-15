@@ -14,7 +14,7 @@ from .allocation import allocation_geometry_loss, readside_harm_loss
 from .attention import AttentionMixer
 from .config import Step2Config
 from .effective import effective_read_aux
-from .scan import scan, scan_no_replay
+from .scan import scan
 from .transitions import Transition, softplus_inv
 from .value_side import centred_values, rho_bias
 
@@ -131,6 +131,10 @@ class Step2Mixer(nn.Module):
         self._alloc_stats = {}
         B, L, _ = x.shape
         H, n, P = self.H, self.n, self.P
+        impl = self.cfg.scan_impl
+        # Only the standard scan has a no-replay path. Keep the previous
+        # backend for auxiliary operations and the other readout families.
+        legacy = self.cfg.scan_fallback if impl == "auto" else impl
         if self.short_conv is not None:
             # causal: left-padded by k-1, keep the first L outputs
             x = self.short_conv(x.transpose(1, 2))[..., :L].transpose(1, 2)
@@ -149,7 +153,7 @@ class Step2Mixer(nn.Module):
                 v = centred_values(
                     u, v, self.centre_gain,
                     impl={"reference": "reference",
-                          "chunked": "prefix"}.get(self.cfg.scan_impl, "auto"))
+                          "chunked": "prefix"}.get(legacy, "auto"))
             if self.cfg.value_decay:
                 log_rho = F.logsigmoid(u)
         if (self.training and self.cfg.alloc_mode == "pairwise"
@@ -215,18 +219,16 @@ class Step2Mixer(nn.Module):
                     head_args, self._read_targets, B, H,
                     self.cfg.alloc_chunk or 32, self.cfg.alloc_tau,
                     self.cfg.alloc_eff_form)
-            if self.cfg.scan_impl == "no_replay" and mode == "lambda2k":
-                y1, y2, _ = scan_no_replay(
-                    *head_args, fold(_keep(qa), n), fold(_keep(qb), n),
-                    chunk=self.cfg.chunk, return_state=False)
-            elif mode == "overwrite":
+            variant_impl = "chunked" if legacy == "matmul" else legacy
+            if impl == "auto" and L % self.cfg.chunk:
+                variant_impl = "reference"
+            if mode == "overwrite":
                 from .scan_ow import scan_ow
                 y1, y2, _ = scan_ow(
                     *head_args,
                     fold(q2.float(), n),
                     None if bv is None else fold(bv.float(), P),
-                    impl=("chunked" if self.cfg.scan_impl == "matmul"
-                          else self.cfg.scan_impl),
+                    impl=variant_impl,
                     chunk=self.cfg.chunk,
                     use_checkpoint=self.cfg.use_checkpoint and self.training,
                     weight=self.cfg.overwrite_weight)
@@ -236,8 +238,7 @@ class Step2Mixer(nn.Module):
                     *head_args,
                     fold(r_query.float(), n),
                     None if bv is None else fold(bv.float(), P),
-                    impl=("chunked" if self.cfg.scan_impl == "matmul"
-                          else self.cfg.scan_impl),
+                    impl=variant_impl,
                     chunk=self.cfg.chunk,
                     use_checkpoint=self.cfg.use_checkpoint and self.training,
                     weight=self.cfg.overwrite_weight)
@@ -245,12 +246,10 @@ class Step2Mixer(nn.Module):
                 from .scan_sv import scan_sv
                 y1, y2, _ = scan_sv(
                     *head_args, fold(q2.float(), n), fold(bv.float(), P),
-                    impl=("chunked" if self.cfg.scan_impl == "matmul"
-                          else self.cfg.scan_impl),
+                    impl=variant_impl,
                     chunk=self.cfg.chunk,
                     use_checkpoint=self.cfg.use_checkpoint and self.training)
             else:
-                impl = self.cfg.scan_impl
                 use_ckpt = self.cfg.use_checkpoint and self.training
                 if impl == "cloud":
                     # same fused Triton Phase A as impl="fused"; the cloud
@@ -262,6 +261,7 @@ class Step2Mixer(nn.Module):
                     fold(_keep(qa), n) if self.cfg.use_degree2 else None,
                     fold(_keep(qb), n) if self.cfg.use_degree2 else None,
                     impl=impl, chunk=self.cfg.chunk,
+                    fallback=self.cfg.scan_fallback, return_state=False,
                     use_checkpoint=use_ckpt,
                     use_compile=self.cfg.compile_scan,
                     log_rho=None if log_rho is None else fold4(_keep(log_rho)))

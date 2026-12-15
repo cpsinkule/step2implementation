@@ -1,11 +1,13 @@
 """Reference, streaming, gradient and mixer coverage for the no-replay scan."""
 
 from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 import torch
 
 from src import cell_runner
+from src import scan as scans
 from src.block import Step2Mixer
 from src.config import Step2Config
 from src.fused import HAS_TRITON
@@ -13,6 +15,53 @@ from src.scan import scan, scan_no_replay, scan_reference
 from tests.test_scan import make_inputs
 
 cuda = pytest.mark.skipif(not HAS_TRITON, reason="requires CUDA and Triton")
+
+
+@pytest.mark.parametrize("fallback,phase", [("chunked", "eager"), ("fused", "fused")])
+def test_auto_cpu_preserves_tiled_backend_and_options(fallback, phase):
+    assert Step2Config().scan_impl == "auto"
+    args = make_inputs(L=16, P=32)
+    with patch.object(scans, "scan_chunked", wraps=scans.scan_chunked) as tiled:
+        actual = scan(*args, chunk=8, fallback=fallback, use_checkpoint=True)
+    assert tiled.call_count == 1
+    assert tiled.call_args.kwargs["phase_a"] == phase
+    assert tiled.call_args.kwargs["use_checkpoint"]
+    torch.testing.assert_close(actual, scan_reference(*args), atol=1e-5, rtol=1e-5)
+
+
+def test_auto_cpu_partial_chunk_and_explicit_backends():
+    args = make_inputs(L=19, P=32)
+    torch.testing.assert_close(scan(*args), scan_reference(*args))
+    with pytest.raises(ValueError, match="divisible"):
+        scan(*args, impl="chunked")
+    with pytest.raises(ValueError, match="scan_fallback"):
+        Step2Config(scan_fallback="invalid")
+    with patch.object(scans, "no_replay_supported", side_effect=AssertionError):
+        for impl in ("reference", "chunked", "fused", "matmul"):
+            scan(*args, impl=impl, chunk=19)
+
+
+def test_auto_keeps_value_decay_for_degree_one():
+    args = make_inputs(L=16, P=32, degree2=False)
+    log_rho = torch.full_like(args[4], -0.2)
+    actual = scan(*args, chunk=8, log_rho=log_rho)
+    expected = scan_reference(*args, log_rho=log_rho)
+    torch.testing.assert_close(actual, expected, atol=1e-5, rtol=1e-5)
+    with pytest.raises(NotImplementedError, match="degree-1"):
+        scan(*make_inputs(L=16, P=32), log_rho=log_rho)
+
+
+@pytest.mark.parametrize("mode", ["sym2k", "overwrite", "overwrite_frame"])
+def test_auto_other_readouts_retain_backend(mode):
+    cfg = Step2Config(d_model=16, n_heads=1, head_dim=4, key_dim=4, chunk=4,
+                      deg2_mode=mode, short_conv=0, gate2_init=.1)
+    mixer = Step2Mixer(cfg)
+    for length, expected in [(8, "chunked"), (7, "reference")]:
+        x = torch.randn(2, length, 16)
+        cfg.scan_impl = "auto"
+        actual = mixer(x)
+        cfg.scan_impl = expected
+        torch.testing.assert_close(actual, mixer(x))
 
 
 def test_fallback_and_validation():
@@ -46,6 +95,55 @@ def test_cell_backend(monkeypatch, degree, impl):
 
 def _inputs(length):
     return [t.cuda().requires_grad_() for t in make_inputs(L=length, P=32, seed=length)]
+
+
+@cuda
+@pytest.mark.parametrize("family", ["gdn", "gdn2"])
+def test_auto_cuda_direct_and_mixer(family):
+    from src import no_replay
+
+    args = [x.cuda() for x in make_inputs(L=67, P=32, family=family)]
+    cfg = Step2Config(family=family, gate2_init=.1)
+    mixer = Step2Mixer(cfg)
+    x = torch.randn(2, 38, cfg.d_model)
+    with patch.object(no_replay, "scan_no_replay", wraps=no_replay.scan_no_replay) as fast:
+        actual = scan(*args)
+        torch.testing.assert_close(actual, scan_reference(*args), atol=2e-5, rtol=2e-5)
+        assert fast.call_count == 1 and fast.call_args.args[-1] is True
+        mixer(x)
+        assert fast.call_count == 1
+        with torch.autocast("cuda"):
+            mixer.cuda()(x.cuda()).float().sum().backward()
+        assert fast.call_count == 2 and fast.call_args.args[-1] is False
+        assert mixer.gate2.grad.isfinite().all()
+        mixer.cpu()(x)
+        assert fast.call_count == 2
+
+
+@cuda
+@pytest.mark.parametrize("kw", [
+    {"degree2": False}, {"family": "mamba2"}, {"n": 8}, {"P": 16},
+    {"dtype": torch.float64}, {},
+])
+def test_auto_cuda_fallback(kw, monkeypatch):
+    if not kw:
+        monkeypatch.setattr("src.fused.HAS_TRITON", False)
+    args = [None if x is None else x.cuda()
+            for x in make_inputs(**{"L": 16, "P": 32, **kw})]
+    with patch.object(scans, "scan_chunked", wraps=scans.scan_chunked) as tiled:
+        actual = scan(*args, chunk=8)
+    assert tiled.call_count == 1
+    torch.testing.assert_close(actual, scan_reference(*args), atol=2e-5, rtol=2e-5)
+
+
+@cuda
+def test_auto_propagates_kernel_errors(monkeypatch):
+    def fail(*args):
+        raise RuntimeError("kernel failed")
+
+    monkeypatch.setattr("src.no_replay.scan_no_replay", fail)
+    with pytest.raises(RuntimeError, match="kernel failed"):
+        scan(*_inputs(64))
 
 
 @cuda

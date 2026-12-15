@@ -14,7 +14,7 @@ class Step2Config:
     gen_width: int = 64
     family: str = "gdn2"
     chunk: int = 64
-    scan_impl: str = "chunked"
+    scan_impl: str = "auto"
     use_checkpoint: bool = True
     use_degree2: bool = True
 
@@ -61,6 +61,8 @@ class Step2Config:
     vocab: int | None = None
     input_dim: int | None = 2
     out_dim: int = 1
+    # Keep each training entry point's previous backend when auto cannot accelerate.
+    scan_fallback: str = "chunked"
 
     def __post_init__(self):
         if self.chunk < 1:
@@ -107,7 +109,9 @@ class Step2Config:
             raise ValueError(f"unknown alloc_form {self.alloc_form!r}")
         if self.alloc_target not in ("confusability", "zero"):
             raise ValueError(f"unknown alloc_target {self.alloc_target!r}")
-        if self.scan_impl not in ("chunked", "reference", "fused", "no_replay", "matmul",
+        if self.scan_fallback not in ("chunked", "fused"):
+            raise ValueError(f"unknown scan_fallback {self.scan_fallback!r}")
+        if self.scan_impl not in ("auto", "chunked", "reference", "fused", "no_replay", "matmul",
                                   "cloud"):
             raise ValueError(f"unknown scan_impl {self.scan_impl!r}")
         if self.scan_impl == "no_replay" and (

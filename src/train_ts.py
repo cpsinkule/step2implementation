@@ -63,7 +63,7 @@ def run_ts_cell(arm, family, use_degree2, seed, lr, dataset, out_dir, device,
     torch.manual_seed(seed)
     cfg_kw = dict(TS_DIMS[dataset], family=family, use_degree2=use_degree2,
                   input_dim=data["channels"], out_dim=data["classes"],
-                  scan_impl="fused", gate2_init=0.02 if use_degree2 else 0.0,
+                  scan_fallback="fused", gate2_init=0.02 if use_degree2 else 0.0,
                   split_norms=use_degree2)
     if family == "attention":
         cfg_kw.update(use_degree2=False, split_norms=False, gate2_init=0.0)

@@ -115,7 +115,7 @@ def build_optimizer(model, cfg, lr, steps, weight_decay=0.01):
 
 def run_lm_cell(arm, family, use_degree2, seed, lr, steps, out_dir, device,
                 task_name="mqar", train_L=256, eval_Ls=(256, 512, 1024),
-                batch=32, log_every=500, cfg_overrides=None, scan_impl="fused",
+                batch=32, log_every=500, cfg_overrides=None, scan_impl="auto",
                 gate2_init=0.02, split_norms=True, ckpt_every=1000,
                 resume=True, eval_sets=None):
     task = LM_TASKS[task_name]
@@ -129,7 +129,7 @@ def run_lm_cell(arm, family, use_degree2, seed, lr, steps, out_dir, device,
     torch.manual_seed(seed)
     cfg_kw = dict(LM_DIMS, family=family, use_degree2=use_degree2,
                   vocab=task.vocab, input_dim=None, out_dim=task.vocab,
-                  scan_impl=scan_impl, gate2_init=gate2_init,
+                  scan_impl=scan_impl, scan_fallback="fused", gate2_init=gate2_init,
                   split_norms=split_norms and use_degree2)
     if family == "attention":
         cfg_kw.update(use_degree2=False, split_norms=False, gate2_init=0.0)
